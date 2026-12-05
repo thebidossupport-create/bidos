@@ -358,6 +358,16 @@ body{background-image:radial-gradient(circle at 12% 6%,var(--glow),transparent 4
 .pr-close{background:rgba(255,255,255,.14);color:#fff}
 @media (prefers-reduced-motion:reduce){.pr-paper{animation:none;transform:none}.pr-jit,.pr-led{animation:none!important}}
 /* CASH-COUNTER END */
+.await{max-width:1080px;margin:0 auto 14px;background:#FFF1D6;border:2px solid #E39A3B;border-radius:16px;padding:12px}
+.await-note{margin:4px 2px 10px;color:#5a4330;font-size:.9rem}
+.acard{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;border-left:6px solid #E39A3B}
+.acard .oh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.acard .oh b{font-size:1.5rem}.acard .oh span{color:var(--muted);font-size:.85rem;text-align:right}
+.acard ul{margin:6px 0 10px;padding-left:18px}
+.arow{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.btn-paid{border:0;border-radius:12px;padding:15px;font-weight:800;font-size:1.05rem;background:#2F8F4E;color:#fff}
+.btn-no{border:1.5px solid var(--line);border-radius:12px;padding:15px;font-weight:700;background:var(--bg);color:var(--ink)}
+.btn-paid:disabled,.btn-no:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -509,6 +519,25 @@ async function addOrder(o){
   }
   const all = lsLoad(); all.push(o); lsSave(all); setOrders(all);
   return null;
+}
+async function confirmPaid(id){
+  if(!db) return;
+  const oref = db.collection("orders").doc(id);
+  try{
+    await db.runTransaction(async tx => {
+      const os = await tx.get(oref);
+      if(!os.exists || os.data().status !== "awaiting") return;
+      const cref = db.collection("counters").doc(os.data().date);
+      const cs = await tx.get(cref);
+      const n = (cs.exists ? cs.data().n : 0) + 1;
+      tx.set(cref, {n});
+      tx.update(oref, {status:"pending", token:n, paidAt:Date.now(), paidBy:staffDevice});
+    });
+  }catch(err){ syncError = "Could not confirm: " + (err.code||err.message||"error"); listeners.forEach(f=>f()); }
+}
+function rejectOrder(id){
+  if(!db) return;
+  db.collection("orders").doc(id).update({status:"cancelled"}).catch(err => { syncError = "Could not remove: " + (err.code||"error"); listeners.forEach(f=>f()); });
 }
 function completeOrder(id, device){
   const patch = {status:"done", doneBy:device, doneAt:Date.now()};
@@ -869,19 +898,26 @@ function orderCard(o){
 }
 function renderBoard(){
   const body = $("#staffBody"); if(!body || !staffUnlocked) return;
-  const pend = orders.filter(o=>o.status!=="done");
+  const awaiting = orders.filter(o=>o.status==="awaiting");
+  const pend = orders.filter(o=>o.status!=="done" && o.status!=="awaiting" && o.status!=="cancelled");
   const eat = pend.filter(o=>o.type==="Eat-In"), take = pend.filter(o=>o.type!=="Eat-In");
   const doneEat = orders.filter(o=>o.status==="done" && o.type==="Eat-In").length;
   const doneTake = orders.filter(o=>o.status==="done" && o.type!=="Eat-In").length;
   body.innerHTML = `
     ${staffDevice==="Device 1" ? `<div class="newbar"><button class="newcash" data-newcash>＋ New order · Cash</button></div>` : ""}
+    ${staffDevice==="Device 1" && awaiting.length ? `<section class="await"><div class="col-head"><h3>Waiting for payment</h3><span class="ct num">${awaiting.length}</span></div>
+      <p class="await-note">Check the PhonePe / GPay payment notification, then tap <b>Payment received</b>.</p>
+      ${awaiting.map(o=>`<div class="acard"><div class="oh"><b class="num">${rupee(o.total)}</b><span>${esc(o.method)} · ${esc(o.type)} · ${tStr(o.createdAt)}</span></div>
+        <ul>${(o.items||[]).map(i=>`<li>${esc(i.name)} <span>×${i.qty}</span></li>`).join("")}</ul>
+        <div class="arow"><button class="btn-paid" data-paid="${esc(o.id)}">Payment received</button><button class="btn-no" data-no="${esc(o.id)}">Not paid</button></div></div>`).join("")}</section>` : ""}
     <div class="board">
       <section class="col"><div class="col-head"><h3>Eat-In</h3><span class="ct num">${eat.length}</span></div>
         <div class="olist">${eat.length?eat.map(orderCard).join(""):`<div class="empty">No Eat-In orders waiting</div>`}</div></section>
       <section class="col ta"><div class="col-head"><h3>Take Away</h3><span class="ct num">${take.length}</span></div>
         <div class="olist">${take.length?take.map(orderCard).join(""):`<div class="empty">No Take Away orders waiting</div>`}</div></section>
     </div>`;
-  const cashO = orders.filter(o=>o.method==="Cash"), onlO = orders.filter(o=>o.method!=="Cash");
+  const paidOrders = orders.filter(o=>o.status==="pending"||o.status==="done"||!o.status);
+  const cashO = paidOrders.filter(o=>o.method==="Cash"), onlO = paidOrders.filter(o=>o.method!=="Cash");
   const sum = l => l.reduce((t,o)=>t+(+o.total||0),0);
   const cashAmt = sum(cashO), onlAmt = sum(onlO), isCounter = staffDevice==="Device 1";
   $("#stats").innerHTML = `
@@ -899,6 +935,10 @@ function renderBoard(){
     </div>
     <div class="sync"${syncError ? ' style="color:var(--chili);font-weight:600"' : ""}>${syncError ? esc(syncError) : db ? (synced ? "Live: shared between Counter and Kitchen" : "Connecting to shared orders…") : "Saved on this device only (shared sync is not connected)"}</div>`;
   const nb = body.querySelector("[data-newcash]"); if(nb) nb.onclick = openCashOrder;
+  body.querySelectorAll("[data-paid]").forEach(b => b.onclick = () => { b.disabled = true; b.textContent = "Saving…"; confirmPaid(b.dataset.paid); });
+  body.querySelectorAll("[data-no]").forEach(b => b.onclick = () => { if(confirm("Mark this order as NOT paid and remove it?")){ b.disabled = true; rejectOrder(b.dataset.no); } });
+  if(staffDevice==="Device 1" && awaiting.length > (window.__awaitN||0)){ try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} }
+  window.__awaitN = awaiting.length;
   body.querySelectorAll("[data-done]").forEach(b => b.onclick = () => {
     b.disabled = true; b.textContent = "Saving…";
     completeOrder(b.dataset.done, staffDevice);
