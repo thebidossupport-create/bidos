@@ -791,11 +791,11 @@ function appLinks(p){
   if(IS_ANDROID){
     const intent = (pkg) => `intent://pay?${p}#Intent;scheme=upi;package=${pkg};S.browser_fallback_url=${encodeURIComponent("https://play.google.com/store/apps/details?id="+pkg)};end`;
     return { phonepe:[intent("com.phonepe.app"), `phonepe://pay?${p}`, upi], gpay:[intent("com.google.android.apps.nbu.paisa.user"), `tez://upi/pay?${p}`, upi],
-      supermoney:[intent("money.super.payments"), upi], paytm:[intent("net.one97.paytm"), `paytmmp://upi/pay?${p}`, upi],
-      amazon:[intent("in.amazon.mShop.android.shopping"), upi], any:[upi] };
+      supermoney:[intent("money.super.payments")], paytm:[intent("net.one97.paytm"), `paytmmp://upi/pay?${p}`],
+      amazon:[intent("in.amazon.mShop.android.shopping")], any:[upi] };
   }
   return { phonepe:[`phonepe://pay?${p}`, upi], gpay:[`gpay://upi/pay?${p}`, `tez://upi/pay?${p}`, upi],
-    supermoney:[upi], paytm:[`paytmmp://upi/pay?${p}`, upi], amazon:[upi], any:[upi] };
+    supermoney:[upi], paytm:[`paytmmp://upi/pay?${p}`], amazon:[upi], any:[upi] };
 }
 function launchApp(list){
   let i = 0, done = false;
