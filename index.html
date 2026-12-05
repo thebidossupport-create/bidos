@@ -441,7 +441,7 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 <script>
 /* ====== SETTINGS — change these for your hotel ====== */
 const HOTEL_NAME = "The Bido's";               // shown at the top and on the bill
-const UPI_ID     = "6281611101@ptyes";        // the UPI ID that receives payments
+const UPI_ID     = "bharathkatari0067-1@oksbi";        // the UPI ID that receives payments
 const UPI_NAME   = "The Bido's";                // payee name shown in the UPI app
 const STAFF_PASSWORD = "Divya";
 const MODE = "customer";   // "customer" or "staff"
@@ -780,7 +780,7 @@ function openTypeSheet(){
 }
 
 function upiParams(amount, note){
-  return new URLSearchParams({pa:UPI_ID, pn:"B K Enterprises", mc:"5812", tr:"BIDO"+Date.now().toString(36).toUpperCase(), am:amount.toFixed(2), cu:"INR", tn:note}).toString().replace(/\+/g,"%20");
+  return new URLSearchParams({pa:UPI_ID, pn:UPI_NAME, am:amount.toFixed(2), cu:"INR", tn:note}).toString().replace(/\+/g,"%20");
 }
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
