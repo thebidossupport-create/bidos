@@ -342,7 +342,7 @@ body{background-image:radial-gradient(circle at 12% 6%,var(--glow),transparent 4
 .pr-win.printing .pr-jit{animation:jit .09s linear infinite}
 @keyframes jit{0%{transform:translateX(0)}50%{transform:translateX(.8px)}100%{transform:translateX(-.8px)}}
 .pr-paper::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(135deg,#fff 50%,transparent 50%) 0 0/14px 10px repeat-x,linear-gradient(225deg,#fff 50%,transparent 50%) 0 0/14px 10px repeat-x}
-.pr-logo{display:block;width:56px;height:56px;border-radius:50%;margin:0 auto 6px;filter:grayscale(1) contrast(1.1)}
+.pr-logo{display:block;width:56px;height:56px;border-radius:50%;margin:0 auto 6px;}
 .pr-h{text-align:center;font-weight:800;font-size:1.25rem}
 .pr-c{text-align:center;font-size:.8rem;color:#444;margin-top:2px}
 .pr-b{letter-spacing:.3em;margin-top:8px}
@@ -486,19 +486,23 @@ let syncError = "";
 
 async function addOrder(o){
   if(db){
-    const fallback = () => { db.collection("orders").doc(o.id).set(o).catch(err => { syncError = "Order not saved online: " + (err.code||"error"); listeners.forEach(f=>f()); }); return null; };
-    try{
-      // The order number comes from a shared counter, so Device 1, Device 2 and the customer all see the same number
-      const cref = db.collection("counters").doc(o.date);
+    const oref = db.collection("orders").doc(o.id), cref = db.collection("counters").doc(o.date);
+    // One shared counter per day gives every order (customer or counter) the next number: 1, 2, 3...
+    const attempt = () => {
       const run = db.runTransaction(async tx => {
-        const snap = await tx.get(cref);
-        const n = (snap.exists ? snap.data().n : 0) + 1;
+        const [osnap, csnap] = await Promise.all([tx.get(oref), tx.get(cref)]);
+        if(osnap.exists) return osnap.data().token || null;     // already saved by an earlier try: never use a second number
+        const n = (csnap.exists ? csnap.data().n : 0) + 1;
         tx.set(cref, {n});
-        tx.set(db.collection("orders").doc(o.id), {...o, token:n});
+        tx.set(oref, {...o, token:n});
         return n;
       });
-      return await Promise.race([run, new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")), 6000))]);
-    }catch(e){ return fallback(); }
+      return Promise.race([run, new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")), 10000))]);
+    };
+    for(let i=0;i<2;i++){ try{ return await attempt(); }catch(e){} }
+    // Still offline: keep the order (it syncs later) and let the caller show "no number yet" instead of inventing one
+    oref.set(o).catch(err => { syncError = "Order not saved online: " + (err.code||"error"); listeners.forEach(f=>f()); });
+    return null;
   }
   const all = lsLoad(); all.push(o); lsSave(all); setOrders(all);
   return null;
@@ -747,7 +751,7 @@ async function finishPayment(type, method){
   };
   const tk = await addOrder(o);
   const idx = tokenOf(o);
-  const token = tk || (idx > 0 ? idx : (Date.now() % 900) + 100);
+  const token = tk || (tokenOf(o) > 0 ? tokenOf(o) : "–");
   for(const k in cart) delete cart[k]; renderCart();
   layer.innerHTML = `
     <div class="success" role="dialog" aria-modal="true" aria-label="Payment completed">
@@ -942,8 +946,7 @@ async function coReceive(){
   const lines = coLines();
   const o = { id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), date:dayKey(), createdAt:Date.now(), type:coType, method:"Cash", items:lines, total:coTotal(), status:"pending" };
   const tk = await addOrder(o);
-  const idx = tokenOf(o);
-  const token = tk || (idx>0 ? idx : (Date.now()%900)+100);
+  const token = tk || (tokenOf(o)>0 ? tokenOf(o) : "–");
   closeCashOrder(); coCart = {};
   showPrint(o, token);
 }
@@ -968,6 +971,7 @@ function showPrint(o, token){
       <div class="pr-r"><span>Paid</span><span>CASH RECEIVED</span></div>
       <div class="pr-dash"></div>
       <div class="pr-c">Thank you! Visit again</div>
+      <div class="pr-c">FSSAI No. 23626449001356</div>
       <div class="pr-c pr-b">* * * * *</div>
     </div></div></div>
     <div class="pr-actions"><button class="btn btn-primary" id="prNew">New order</button><button class="btn pr-close" id="prClose">Close</button></div>`;
