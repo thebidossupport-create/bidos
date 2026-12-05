@@ -525,6 +525,7 @@ let syncError = "";
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
     db = firebase.firestore();
+    try{ db.settings({experimentalForceLongPolling:true, useFetchStreams:false, merge:true}); }catch(e){}
     try{ db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
     if(MODE === "staff") db.collection("orders").where("date","==",dayKey()).onSnapshot(snap => {
       synced = !snap.metadata.fromCache; syncError = "";
@@ -533,6 +534,7 @@ let syncError = "";
   }catch(e){ db = null; }
 })();
 
+let lastTokenErr = "";
 async function addOrder(o){
   if(db){
     const oref = db.collection("orders").doc(o.id), cref = db.collection("counters").doc(o.date);
@@ -546,9 +548,9 @@ async function addOrder(o){
         tx.set(oref, {...o, token:n});
         return n;
       });
-      return Promise.race([run, new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")), 10000))]);
+      return Promise.race([run, new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")), 7000))]);
     };
-    for(let i=0;i<2;i++){ try{ return await attempt(); }catch(e){} }
+    for(let i=0;i<2;i++){ try{ return await attempt(); }catch(e){ lastTokenErr = (e && (e.code||e.message)) || "error"; } }
     // Still offline: keep the order (it syncs later) and let the caller show "no number yet" instead of inventing one
     oref.set(o).catch(err => { syncError = "Order not saved online: " + (err.code||"error"); listeners.forEach(f=>f()); });
     return null;
