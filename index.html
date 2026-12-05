@@ -780,7 +780,7 @@ function openTypeSheet(){
 }
 
 function upiParams(amount, note){
-  return new URLSearchParams({pa:UPI_ID, pn:UPI_NAME, am:amount.toFixed(2), cu:"INR", tn:note}).toString().replace(/\+/g,"%20");
+  return new URLSearchParams({pa:UPI_ID, pn:"B K Enterprises", mc:"5812", tr:"BIDO"+Date.now().toString(36).toUpperCase(), am:amount.toFixed(2), cu:"INR", tn:note}).toString().replace(/\+/g,"%20");
 }
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
