@@ -407,6 +407,7 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 .bill .fssai{margin-top:6px;font-size:.72rem;letter-spacing:.04em}
 .wait-hint{margin:14px 4px 4px;color:var(--chili,#C2412D);font-weight:600;font-size:.9rem;text-align:center}
 .wait-msg{margin:12px 4px 4px;color:var(--muted);text-align:center;font-weight:600}
+.pay-sub{margin:14px 4px 2px;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
 </style>
 </head>
 <body>
@@ -440,7 +441,7 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 <script>
 /* ====== SETTINGS — change these for your hotel ====== */
 const HOTEL_NAME = "The Bido's";               // shown at the top and on the bill
-const UPI_ID     = "bharathkatari0067-1@oksbi";        // the UPI ID that receives payments
+const UPI_ID     = "6281611101@ptyes";        // the UPI ID that receives payments
 const UPI_NAME   = "The Bido's";                // payee name shown in the UPI app
 const STAFF_PASSWORD = "Divya";
 const MODE = "customer";   // "customer" or "staff"
@@ -789,9 +790,12 @@ function appLinks(p){
   const upi = `upi://pay?${p}`;
   if(IS_ANDROID){
     const intent = (pkg) => `intent://pay?${p}#Intent;scheme=upi;package=${pkg};S.browser_fallback_url=${encodeURIComponent("https://play.google.com/store/apps/details?id="+pkg)};end`;
-    return { phonepe:[intent("com.phonepe.app"), `phonepe://pay?${p}`, upi], gpay:[intent("com.google.android.apps.nbu.paisa.user"), `tez://upi/pay?${p}`, upi], any:[upi] };
+    return { phonepe:[intent("com.phonepe.app"), `phonepe://pay?${p}`, upi], gpay:[intent("com.google.android.apps.nbu.paisa.user"), `tez://upi/pay?${p}`, upi],
+      supermoney:[intent("money.super.payments"), upi], paytm:[intent("net.one97.paytm"), `paytmmp://upi/pay?${p}`, upi],
+      amazon:[intent("in.amazon.mShop.android.shopping"), upi], any:[upi] };
   }
-  return { phonepe:[`phonepe://pay?${p}`, upi], gpay:[`gpay://upi/pay?${p}`, `tez://upi/pay?${p}`, upi], any:[upi] };
+  return { phonepe:[`phonepe://pay?${p}`, upi], gpay:[`gpay://upi/pay?${p}`, `tez://upi/pay?${p}`, upi],
+    supermoney:[upi], paytm:[`paytmmp://upi/pay?${p}`, upi], amazon:[upi], any:[upi] };
 }
 function launchApp(list){
   let i = 0, done = false;
@@ -819,7 +823,11 @@ function openPaySheet(type){
     <div class="pay-opts">
       <a class="pay-opt" href="${L.phonepe[0]}" data-key="phonepe" data-app="PhonePe"><span class="ic pp">Pe</span><span>PhonePe<small>Opens the PhonePe app</small></span><span class="arr">›</span></a>
       <a class="pay-opt" href="${L.gpay[0]}" data-key="gpay" data-app="Google Pay"><span class="ic gp">G</span><span>Google Pay<small>Opens the GPay app</small></span><span class="arr">›</span></a>
-      <a class="pay-opt" href="${L.any[0]}" data-key="any" data-app="UPI app"><span class="ic qr">₹</span><span>Other UPI app<small>Paytm, BHIM, bank apps</small></span><span class="arr">›</span></a>
+      <div class="pay-sub">Other apps</div>
+      <a class="pay-opt" href="${L.supermoney[0]}" data-key="supermoney" data-app="Super.money"><span class="ic qr">S</span><span>Super.money<small>Opens the super.money app</small></span><span class="arr">›</span></a>
+      <a class="pay-opt" href="${L.paytm[0]}" data-key="paytm" data-app="Paytm"><span class="ic qr">Pt</span><span>Paytm<small>Opens the Paytm app</small></span><span class="arr">›</span></a>
+      <a class="pay-opt" href="${L.amazon[0]}" data-key="amazon" data-app="Amazon Pay"><span class="ic qr">a</span><span>Amazon Pay<small>Opens the Amazon app</small></span><span class="arr">›</span></a>
+      <a class="pay-opt" href="${L.any[0]}" data-key="any" data-app="UPI app"><span class="ic qr">₹</span><span>Any other UPI app<small>BHIM, bank apps</small></span><span class="arr">›</span></a>
     </div>`);
   layer.onclick = e => {
     const a = e.target.closest("a.pay-opt");
