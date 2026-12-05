@@ -296,6 +296,68 @@ body{background-image:radial-gradient(circle at 12% 6%,var(--glow),transparent 4
 .steam path:nth-child(3){animation-delay:1.7s}
 @keyframes steam{0%{opacity:0;transform:translateY(7px)}35%{opacity:.8}100%{opacity:0;transform:translateY(-9px)}}
 @media (prefers-reduced-motion:reduce){.steam{display:none}.tile .art svg{animation:none!important;transform:none}}
+
+/* CASH-COUNTER START */
+.newbar{max-width:1080px;margin:0 auto 12px}
+.newcash{width:100%;border:0;border-radius:14px;padding:16px;font-size:1.1rem;font-weight:800;background:var(--leaf);color:var(--leaf-ink);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.stats .in+.in{margin-top:8px}
+.stats .in.money{grid-template-columns:repeat(3,1fr)}
+.stats .in.money.four{grid-template-columns:repeat(2,1fr)}
+@media (min-width:640px){.stats .in.money.four{grid-template-columns:repeat(4,1fr)}}
+.stat.cash{background:#FFE7C2}.stat.onl{background:#DDF0C8}
+.stat.cash small,.stat.onl small{color:#5a4330}.stat.cash b,.stat.onl b{color:#2E1A10}
+.stats .in.money .stat b{font-size:1.3rem}
+.co{position:fixed;inset:0;z-index:150;background:var(--bg);display:flex;flex-direction:column}
+.co-top{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.co-top h2{flex:1;font-size:1.3rem;margin:0}
+.co-body{flex:1;overflow-y:auto;padding:6px 14px 16px;-webkit-overflow-scrolling:touch}
+.co-cat{margin:16px 2px 6px;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.co-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:7px}
+.co-row.on{border-color:var(--leaf);background:var(--leaf-soft)}
+.co-n{flex:1;font-weight:700;min-width:0}
+.co-p{color:var(--muted);font-weight:700}
+.co-q{display:flex;align-items:center;gap:8px}
+.co-q button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--leaf);background:var(--surface);color:var(--ink);font-size:1.4rem;font-weight:700;line-height:1}
+.co-q button:disabled{opacity:.3}
+.co-q span{min-width:24px;text-align:center;font-weight:800;font-size:1.1rem}
+.co-bar{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);display:grid;gap:10px}
+.co-type{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.co-type button{padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;color:var(--ink)}
+.co-type button.sel{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+.co-sum{display:flex;justify-content:space-between;color:var(--muted);font-weight:700}
+.co-sum b{color:var(--ink);font-size:1.3rem}
+.co-cash{border:0;border-radius:14px;padding:18px;font-size:1.2rem;font-weight:800;background:#2F8F4E;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.co-cash:disabled{opacity:.4}
+.pr{position:fixed;inset:0;z-index:170;background:rgba(28,16,9,.9);display:flex;flex-direction:column;align-items:center}
+.pr-machine{position:relative;z-index:3;width:min(92vw,380px);height:40px;margin-top:max(12px,env(safe-area-inset-top,0px));border-radius:16px 16px 8px 8px;background:linear-gradient(#6a6a6a,#2c2c2c);box-shadow:0 6px 14px rgba(0,0,0,.45);display:flex;align-items:center;padding:0 16px;gap:10px}
+.pr-label{color:#cfcfcf;font:700 .7rem/1 system-ui,sans-serif;letter-spacing:.18em}
+.pr-led{width:9px;height:9px;border-radius:50%;background:#35e06a;box-shadow:0 0 8px #35e06a;animation:led .35s infinite alternate}
+@keyframes led{from{opacity:.35}to{opacity:1}}
+.pr-slot{position:absolute;left:14px;right:14px;bottom:5px;height:6px;border-radius:3px;background:#050505}
+.pr-win{position:relative;z-index:2;width:min(84vw,330px);flex:1;min-height:0;margin-top:-3px;overflow:hidden}
+.pr-win.printed{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pr-win.printed .pr-led{animation:none}
+.pr-paper{position:relative;background:#fff;color:#1d1d1d;padding:18px 18px 26px;font-family:ui-monospace,"SF Mono","Courier New",monospace;transform:translateY(-100%);animation:feed 3.6s steps(36,end) .25s forwards;margin-bottom:16px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+@keyframes feed{to{transform:translateY(0)}}
+.pr-win.printing .pr-jit{animation:jit .09s linear infinite}
+@keyframes jit{0%{transform:translateX(0)}50%{transform:translateX(.8px)}100%{transform:translateX(-.8px)}}
+.pr-paper::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(135deg,#fff 50%,transparent 50%) 0 0/14px 10px repeat-x,linear-gradient(225deg,#fff 50%,transparent 50%) 0 0/14px 10px repeat-x}
+.pr-logo{display:block;width:56px;height:56px;border-radius:50%;margin:0 auto 6px;filter:grayscale(1) contrast(1.1)}
+.pr-h{text-align:center;font-weight:800;font-size:1.25rem}
+.pr-c{text-align:center;font-size:.8rem;color:#444;margin-top:2px}
+.pr-b{letter-spacing:.3em;margin-top:8px}
+.pr-dash{border-top:2px dashed #999;margin:10px 0}
+.pr-tok{display:flex;align-items:center;justify-content:space-between}
+.pr-tok span{font-size:.8rem;font-weight:700}
+.pr-tok b{font-size:2.4rem;line-height:1}
+.pr-tok em{font-style:normal;font-weight:800;border:2px solid #1d1d1d;border-radius:6px;padding:2px 8px;font-size:.8rem}
+.pr-r{display:flex;justify-content:space-between;gap:10px;font-size:.92rem;margin:4px 0}
+.pr-g{font-weight:800;font-size:1.15rem}
+.pr-actions{z-index:4;display:flex;gap:10px;width:min(92vw,380px);padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px))}
+.pr-actions .btn{flex:1}
+.pr-close{background:rgba(255,255,255,.14);color:#fff}
+@media (prefers-reduced-motion:reduce){.pr-paper{animation:none;transform:none}.pr-jit,.pr-led{animation:none!important}}
+/* CASH-COUNTER END */
 </style>
 </head>
 <body>
@@ -746,6 +808,8 @@ function stopConfetti(){ cancelAnimationFrame(confettiRAF); }
 /* ---------- 3-dot menu + staff panel ---------- */
 
 let staffDevice = null, staffUnlocked = false;
+const DEVNAME = {"Device 1":"Counter","Device 2":"Kitchen"};
+const devName = d => DEVNAME[d] || d;
 function openStaff(device){
   staffDevice = device;
   layer.onclick = null;
@@ -753,7 +817,7 @@ function openStaff(device){
     <div class="staff" role="dialog" aria-modal="true" aria-label="Staff orders">
       <div class="staff-top">
         <h2>Orders</h2>
-        <span class="dev-pill" id="devPill">${esc(device)}</span>
+        <span class="dev-pill" id="devPill">${esc(devName(device))}</span>
         <button class="x" id="staffClose" aria-label="Close staff screen">×</button>
       </div>
       <div class="staff-body" id="staffBody"></div>
@@ -765,18 +829,24 @@ function openStaff(device){
 function showGate(){
   $("#staffBody").innerHTML = `
     <form class="gate" id="gate" autocomplete="off">
-      <h3>${esc(staffDevice)}</h3>
+      <h3>${esc(devName(staffDevice))}</h3>
       <p>Enter the staff password to see orders.</p>
-      <input type="password" id="pw" placeholder="Password" aria-label="Password">
+      <input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
       <div class="err" id="pwErr" role="alert"></div>
       <button class="btn btn-primary" style="width:100%">Open</button>
     </form>`;
   $("#pw").focus();
-  $("#gate").addEventListener("submit", e => {
-    e.preventDefault();
-    if($("#pw").value === STAFF_PASSWORD){ staffUnlocked = true; showBoard(); }
-    else { $("#pwErr").textContent = "Wrong password. Try again."; $("#pw").select(); }
-  });
+  const tryOpen = e => {
+    if(e) e.preventDefault();
+    const v = ($("#pw").value||"").replace(/\s+/g,"").toLowerCase();
+    if(v === STAFF_PASSWORD.toLowerCase()){
+      staffUnlocked = true;
+      try{ showBoard(); }
+      catch(err){ $("#pwErr").textContent = "Error: "+(err && err.message || err); staffUnlocked = false; }
+    } else { $("#pwErr").textContent = "Wrong password. Try again."; $("#pw").select(); }
+  };
+  $("#gate").addEventListener("submit", tryOpen);
+  $("#gate button").addEventListener("click", tryOpen);
 }
 function showBoard(){
   $("#stats").hidden = false;
@@ -797,12 +867,16 @@ function renderBoard(){
   const doneEat = orders.filter(o=>o.status==="done" && o.type==="Eat-In").length;
   const doneTake = orders.filter(o=>o.status==="done" && o.type!=="Eat-In").length;
   body.innerHTML = `
+    ${staffDevice==="Device 1" ? `<div class="newbar"><button class="newcash" data-newcash>＋ New order · Cash</button></div>` : ""}
     <div class="board">
       <section class="col"><div class="col-head"><h3>Eat-In</h3><span class="ct num">${eat.length}</span></div>
         <div class="olist">${eat.length?eat.map(orderCard).join(""):`<div class="empty">No Eat-In orders waiting</div>`}</div></section>
       <section class="col ta"><div class="col-head"><h3>Take Away</h3><span class="ct num">${take.length}</span></div>
         <div class="olist">${take.length?take.map(orderCard).join(""):`<div class="empty">No Take Away orders waiting</div>`}</div></section>
     </div>`;
+  const cashO = orders.filter(o=>o.method==="Cash"), onlO = orders.filter(o=>o.method!=="Cash");
+  const sum = l => l.reduce((t,o)=>t+(+o.total||0),0);
+  const cashAmt = sum(cashO), onlAmt = sum(onlO), isCounter = staffDevice==="Device 1";
   $("#stats").innerHTML = `
     <div class="in">
       <div class="stat"><small>Orders waiting</small><b class="num">${pend.length}</b></div>
@@ -810,11 +884,99 @@ function renderBoard(){
       <div class="stat"><small>Take Away done</small><b class="num">${doneTake}</b></div>
       <div class="stat total"><small>Total done</small><b class="num">${doneEat+doneTake}</b></div>
     </div>
-    <div class="sync"${syncError ? ' style="color:var(--chili);font-weight:600"' : ""}>${syncError ? esc(syncError) : db ? (synced ? "Live: shared between Device 1 and Device 2" : "Connecting to shared orders…") : "Saved on this device only (add Firebase to share)"} · ${new Date().toLocaleDateString("en-IN")}</div>`;
+    <div class="in money${isCounter?" four":""}">
+      ${isCounter ? `<div class="stat cash"><small>Cash orders</small><b class="num">${cashO.length}</b></div>` : ""}
+      ${isCounter ? `<div class="stat cash"><small>Cash received</small><b class="num">${rupee(cashAmt)}</b></div>` : `<div class="stat cash"><small>Cash received</small><b class="num">${rupee(cashAmt)}</b></div>`}
+      <div class="stat onl"><small>Online received</small><b class="num">${rupee(onlAmt)}</b></div>
+      <div class="stat total"><small>Total received</small><b class="num">${rupee(cashAmt+onlAmt)}</b></div>
+    </div>
+    <div class="sync"${syncError ? ' style="color:var(--chili);font-weight:600"' : ""}>${syncError ? esc(syncError) : db ? (synced ? "Live: shared between Counter and Kitchen" : "Connecting to shared orders…") : "Saved on this device only (shared sync is not connected)"}</div>`;
+  const nb = body.querySelector("[data-newcash]"); if(nb) nb.onclick = openCashOrder;
   body.querySelectorAll("[data-done]").forEach(b => b.onclick = () => {
     b.disabled = true; b.textContent = "Saving…";
     completeOrder(b.dataset.done, staffDevice);
   });
+}
+
+/* ---------- Counter: take a cash order, print the bill ---------- */
+let coCart = {}, coType = "Eat-In", coBusy = false;
+function coLines(){ return MENU.filter(m=>coCart[m.id]).map(m=>({name:m.name, qty:coCart[m.id], price:m.price})); }
+function coTotal(){ return coLines().reduce((t,l)=>t+l.qty*l.price,0); }
+function coRefresh(){
+  const root = document.getElementById("coRoot"); if(!root) return;
+  root.querySelectorAll("[data-q]").forEach(el => { const q = coCart[el.dataset.q]||0; el.textContent = q; el.closest(".co-row").classList.toggle("on", q>0); el.parentElement.querySelector("[data-dec]").disabled = !q; });
+  const t = coTotal(), n = coLines().reduce((a,l)=>a+l.qty,0);
+  root.querySelector("#coTotal").textContent = rupee(t);
+  root.querySelector("#coCount").textContent = n ? n+" item"+(n>1?"s":"") : "No items yet";
+  const b = root.querySelector("#coCash"); b.disabled = !t || coBusy; b.textContent = t ? "Received cash · "+rupee(t) : "Received cash";
+  root.querySelectorAll("[data-ctype]").forEach(x => x.classList.toggle("sel", x.dataset.ctype===coType));
+}
+function closeCashOrder(){ const r = document.getElementById("coRoot"); if(r) r.remove(); }
+function openCashOrder(){
+  closeCashOrder(); closePrint(); coCart = {}; coType = "Eat-In"; coBusy = false;
+  const cats = [...new Set(MENU.map(m=>m.cat))];
+  const root = document.createElement("div"); root.id = "coRoot"; root.className = "co"; root.setAttribute("role","dialog"); root.setAttribute("aria-label","New cash order");
+  root.innerHTML = `
+    <div class="co-top"><h2>New order · Cash</h2><button class="x" id="coClose" aria-label="Close">×</button></div>
+    <div class="co-body">${cats.map(c => `<h3 class="co-cat">${esc(c)}</h3>${MENU.filter(m=>m.cat===c).map(m => `
+      <div class="co-row"><span class="co-n">${esc(m.name)}</span><span class="co-p num">${rupee(m.price)}</span>
+        <div class="co-q"><button data-dec="${m.id}" aria-label="Less ${esc(m.name)}" disabled>−</button><span class="num" data-q="${m.id}">0</span><button data-inc="${m.id}" aria-label="More ${esc(m.name)}">+</button></div></div>`).join("")}`).join("")}</div>
+    <div class="co-bar">
+      <div class="co-type"><button data-ctype="Eat-In">Eat-In</button><button data-ctype="Take Away">Take Away</button></div>
+      <div class="co-sum"><span id="coCount">No items yet</span><span>Total <b class="num" id="coTotal">₹0</b></span></div>
+      <button class="co-cash" id="coCash" disabled>Received cash</button>
+    </div>`;
+  document.body.appendChild(root);
+  root.addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    if(b.id==="coClose") return closeCashOrder();
+    if(b.dataset.inc){ coCart[b.dataset.inc] = (coCart[b.dataset.inc]||0)+1; return coRefresh(); }
+    if(b.dataset.dec){ const k=b.dataset.dec; coCart[k] = Math.max(0,(coCart[k]||0)-1); if(!coCart[k]) delete coCart[k]; return coRefresh(); }
+    if(b.dataset.ctype){ coType = b.dataset.ctype; return coRefresh(); }
+    if(b.id==="coCash") return coReceive();
+  });
+  coRefresh();
+}
+async function coReceive(){
+  if(coBusy || !coTotal()) return; coBusy = true; coRefresh();
+  const lines = coLines();
+  const o = { id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), date:dayKey(), createdAt:Date.now(), type:coType, method:"Cash", items:lines, total:coTotal(), status:"pending" };
+  const tk = await addOrder(o);
+  const idx = tokenOf(o);
+  const token = tk || (idx>0 ? idx : (Date.now()%900)+100);
+  closeCashOrder(); coCart = {};
+  showPrint(o, token);
+}
+function closePrint(){ const p = document.getElementById("prRoot"); if(p) p.remove(); }
+function showPrint(o, token){
+  closePrint();
+  const logo = (document.querySelector(".brand img")||{}).src || "";
+  const root = document.createElement("div"); root.id = "prRoot"; root.className = "pr"; root.setAttribute("role","dialog"); root.setAttribute("aria-label","Bill");
+  root.innerHTML = `
+    <div class="pr-machine" aria-hidden="true"><i class="pr-led"></i><span class="pr-label">BILL PRINTER</span><div class="pr-slot"></div></div>
+    <div class="pr-win printing" id="prWin"><div class="pr-paper" id="prPaper"><div class="pr-jit">
+      ${logo?`<img class="pr-logo" src="${logo}" alt="">`:""}
+      <div class="pr-h">${esc(HOTEL_NAME)}</div>
+      <div class="pr-c">Tea-Tiffin &amp; Coffee</div>
+      <div class="pr-c">${new Date(o.createdAt).toLocaleDateString("en-IN")} · ${tStr(o.createdAt)}</div>
+      <div class="pr-dash"></div>
+      <div class="pr-tok"><span>TOKEN</span><b class="num">${token}</b><em>${esc(o.type)}</em></div>
+      <div class="pr-dash"></div>
+      ${o.items.map(l=>`<div class="pr-r"><span>${esc(l.name)} ×${l.qty}</span><span class="num">${rupee(l.qty*l.price)}</span></div>`).join("")}
+      <div class="pr-dash"></div>
+      <div class="pr-r pr-g"><span>TOTAL</span><span class="num">${rupee(o.total)}</span></div>
+      <div class="pr-r"><span>Paid</span><span>CASH RECEIVED</span></div>
+      <div class="pr-dash"></div>
+      <div class="pr-c">Thank you! Visit again</div>
+      <div class="pr-c pr-b">* * * * *</div>
+    </div></div></div>
+    <div class="pr-actions"><button class="btn btn-primary" id="prNew">New order</button><button class="btn pr-close" id="prClose">Close</button></div>`;
+  document.body.appendChild(root);
+  const win = root.querySelector("#prWin"), paper = root.querySelector("#prPaper");
+  paper.addEventListener("animationend", e => { if(e.target===paper){ win.classList.remove("printing"); win.classList.add("printed"); } });
+  setTimeout(()=>{ win.classList.remove("printing"); win.classList.add("printed"); }, 4300);
+  root.querySelector("#prNew").onclick = openCashOrder;
+  root.querySelector("#prClose").onclick = closePrint;
 }
 
 renderCart();
@@ -832,8 +994,8 @@ function showPicker(){
           <h3>Which device is this?</h3>
           <p>Choose one, then enter the staff password.</p>
           <div class="dev-choice">
-            <button data-dev="Device 1">Device 1</button>
-            <button data-dev="Device 2">Device 2</button>
+            <button data-dev="Device 1">Counter</button>
+            <button data-dev="Device 2">Kitchen</button>
           </div>
         </div>
       </div>
