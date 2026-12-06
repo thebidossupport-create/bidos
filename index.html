@@ -977,11 +977,11 @@ function showBill(o, token){
   const logoSrc = LOGO_SRC;
   for(const k in cart) delete cart[k]; renderCart();
   layer.innerHTML = `
-    <div class="success" role="dialog" aria-modal="true" aria-label="Payment completed">
+    <div class="success" role="dialog" aria-modal="true" aria-label="Payment successful">
       <canvas id="confetti"></canvas>
       <div class="success-head">
         <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-        <h2>Payment completed</h2>
+        <h2>Payment successful</h2>
         <p>Thank you! Your food is being prepared.</p>
       </div>
       <div class="bill">
