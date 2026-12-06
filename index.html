@@ -779,8 +779,9 @@ function openTypeSheet(){
   };
 }
 
+const SHOW_APP_BUTTONS = true; // PhonePe/GPay/Paytm links are declined by the apps for personal UPI IDs ("UPI risk policy"); turn on only with a merchant UPI setup
 function upiParams(amount, note){
-  return new URLSearchParams({pa:UPI_ID, pn:UPI_NAME, am:amount.toFixed(2), cu:"INR", tn:note}).toString().replace(/\+/g,"%20");
+  return new URLSearchParams({pa:UPI_ID, pn:UPI_NAME, tn:note}).toString().replace(/\+/g,"%20");
 }
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -813,23 +814,33 @@ function launchApp(list){
   next();
 }
 function openPaySheet(type){
-  const total = cartTotal(), note = `${HOTEL_NAME} ${type} order`;
+  const total = cartTotal(), note = `Pay Rs ${total} - Bidos ${type}`;
   const L = appLinks(upiParams(total, note));
   const onPhone = IS_ANDROID || IS_IOS;
   sheet(`
     <div class="sheet-head"><h2>${esc(type)} · Pay</h2><button class="x" data-close aria-label="Close">×</button></div>
     <div class="pay-amt"><small>Amount to pay</small><b class="num">${rupee(total)}</b><div class="to">${esc(HOTEL_NAME)}</div></div>
+    <p class="note" style="margin:0 0 12px;text-align:center;font-weight:700">Choose an app, then type <b>${rupee(total)}</b> and pay.</p>
     ${onPhone ? "" : `<p class="note" style="margin:0 0 12px">PhonePe and GPay buttons only work on a phone. On this screen, use Scan &amp; Pay.</p>`}
     <div class="pay-opts">
-      <a class="pay-opt" href="${L.phonepe[0]}" data-key="phonepe" data-app="PhonePe"><span class="ic pp">Pe</span><span>PhonePe<small>Opens the PhonePe app</small></span><span class="arr">›</span></a>
+      <button class="pay-opt" data-qr type="button"><span class="ic qr">▦</span><span>Pay at the counter<small>Scan the shop QR with any UPI app</small></span><span class="arr">›</span></button>
+      ${SHOW_APP_BUTTONS ? `      <a class="pay-opt" href="${L.phonepe[0]}" data-key="phonepe" data-app="PhonePe"><span class="ic pp">Pe</span><span>PhonePe<small>Opens the PhonePe app</small></span><span class="arr">›</span></a>
       <a class="pay-opt" href="${L.gpay[0]}" data-key="gpay" data-app="Google Pay"><span class="ic gp">G</span><span>Google Pay<small>Opens the GPay app</small></span><span class="arr">›</span></a>
       <div class="pay-sub">Other apps</div>
       <a class="pay-opt" href="${L.supermoney[0]}" data-key="supermoney" data-app="Super.money"><span class="ic qr">S</span><span>Super.money<small>Opens the super.money app</small></span><span class="arr">›</span></a>
       <a class="pay-opt" href="${L.paytm[0]}" data-key="paytm" data-app="Paytm"><span class="ic qr">Pt</span><span>Paytm<small>Opens the Paytm app</small></span><span class="arr">›</span></a>
       <a class="pay-opt" href="${L.amazon[0]}" data-key="amazon" data-app="Amazon Pay"><span class="ic qr">a</span><span>Amazon Pay<small>Opens the Amazon app</small></span><span class="arr">›</span></a>
       <a class="pay-opt" href="${L.any[0]}" data-key="any" data-app="UPI app"><span class="ic qr">₹</span><span>Any other UPI app<small>BHIM, bank apps</small></span><span class="arr">›</span></a>
+` : ""}
     </div>`);
   layer.onclick = e => {
+    const q = e.target.closest("[data-qr]");
+    if(q){
+      const o = makeOrder(type, "UPI QR", "awaiting");
+      if(!db){ alert("Online ordering is not connected right now. Please order at the counter."); return; }
+      db.collection("orders").doc(o.id).set(o).catch(err => { const m = layer.querySelector(".wait-msg"); if(m){ m.textContent = "Could not reach the shop system: "+(err.code||"error"); m.style.color = "var(--chili,#C2412D)"; } });
+      lsPend(o.id); openWait(o, true); return;
+    }
     const a = e.target.closest("a.pay-opt");
     if(a){ e.preventDefault();
       const o = makeOrder(type, a.dataset.app, "awaiting");
@@ -873,13 +884,13 @@ document.addEventListener("visibilitychange", () => {
     else if(!db && Date.now() - payWatch.leftAt >= 9000 && layer.querySelector(".wait")){ const w = payWatch; payWatch = null; finishPayment(w.type, w.app); }
   }
 });
-function openWait(o){
+function openWait(o, atCounter){
   sheet(`
     <div class="sheet-head"><h2>${esc(o.type)}</h2><button class="x" data-close aria-label="Cancel order">×</button></div>
     <div class="wait">
       <div class="pay-amt"><small>Amount to pay</small><b class="num">${rupee(o.total)}</b><div class="to">${esc(HOTEL_NAME)}</div></div>
       <div class="spinner" aria-hidden="true"></div>
-      <p class="wait-msg">Complete the payment in the app, then come back here.</p>
+      <p class="wait-msg">${atCounter ? "Go to the counter, scan the shop QR with any UPI app and pay "+rupee(o.total)+". Your bill appears here when the counter confirms." : "In the app, type "+rupee(o.total)+" and pay. Then come back here."}</p>
     </div>`);
   layer.onclick = e => {
     const b = e.target.closest("button"); if(!b) return;
@@ -904,7 +915,7 @@ async function resumePending(){
   try{
     const snap = await db.collection("orders").doc(id).get(); const d = snap.data();
     if(!d || Date.now() - d.createdAt > 3*3600*1000){ lsPend(""); return; }
-    if(d.status==="awaiting"){ payWatch = null; openWait({...d, id}); const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; }
+    if(d.status==="awaiting"){ payWatch = null; openWait({...d, id}, d.method==="UPI QR"); if(d.method!=="UPI QR"){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; } }
     else if((d.status==="pending"||d.status==="done") && d.token){ showBill({...d, id}, d.token); }
     else lsPend("");
   }catch(e){}
