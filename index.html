@@ -419,6 +419,9 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 .itm .qn{min-width:20px;text-align:center;font-weight:800;font-size:1.15rem;color:var(--ink)}
 .itm .add{width:34px;height:34px}
 .itm .mn[hidden],.itm .qn[hidden]{display:none}
+.itm .pop{animation:lightpop .22s ease-out}
+@keyframes lightpop{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+.itm:active{transform:none}
 </style>
 </head>
 <body>
@@ -748,13 +751,11 @@ $("#grid").addEventListener("click", e => {
   const t = e.target.closest(".itm"); if(!t) return;
   if(e.target.closest('[data-act="dec"]')){
     const id = t.dataset.id; if(cart[id]){ cart[id]--; if(!cart[id]) delete cart[id]; renderCart(); }
+    const qn = t.querySelector(".qn"); if(qn){ qn.classList.remove("pop"); void qn.offsetWidth; qn.classList.add("pop"); }
     return;
   }
   cart[t.dataset.id] = (cart[t.dataset.id]||0)+1; renderCart();
-  const r = t.getBoundingClientRect(), p = document.createElement("span");
-  p.className = "plus1"; p.textContent = "+1"; p.style.left = (r.left + r.width/2 - 14) + "px"; p.style.top = (r.top + 30) + "px";
-  document.body.appendChild(p); setTimeout(() => p.remove(), 800);
-  t.classList.remove("boing"); void t.offsetWidth; t.classList.add("boing"); setTimeout(() => t.classList.remove("boing"), 450);
+  const ic = t.querySelector(".add"); if(ic){ ic.classList.remove("pop"); void ic.offsetWidth; ic.classList.add("pop"); }
 });
 $("#clearBtn").onclick = () => { for(const k in cart) delete cart[k]; renderCart(); };
 $("#orderBtn").onclick = openTypeSheet;
