@@ -455,7 +455,7 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 <script>
 /* ====== SETTINGS — change these for your hotel ====== */
 const HOTEL_NAME = "The Bido's";               // shown at the top and on the bill
-const UPI_ID     = "8688499226-2@ybl";        // the UPI ID that receives payments
+const UPI_ID     = "6281611101@okbizaxis";        // the UPI ID that receives payments
 const UPI_NAME   = "The Bido's";                // payee name shown in the UPI app
 const STAFF_PASSWORD = "Divya";
 const MODE = "customer";   // "customer" or "staff"
@@ -799,7 +799,7 @@ function openTypeSheet(){
 
 const SHOW_APP_BUTTONS = true; // PhonePe/GPay/Paytm links are declined by the apps for personal UPI IDs ("UPI risk policy"); turn on only with a merchant UPI setup
 function upiParams(amount, note){
-  return new URLSearchParams({pa:UPI_ID, pn:UPI_NAME, tn:note}).toString().replace(/\+/g,"%20");
+  return new URLSearchParams({pa:UPI_ID, pn:UPI_NAME, mc:"5812", tr:"BIDO"+Date.now().toString(36).toUpperCase(), am:amount.toFixed(2), cu:"INR", tn:note}).toString().replace(/\+/g,"%20");
 }
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -832,13 +832,13 @@ function launchApp(list){
   next();
 }
 function openPaySheet(type){
-  const total = cartTotal(), note = `Pay Rs ${total} - Bidos ${type}`;
+  const total = cartTotal(), note = `The Bidos ${type} order`;
   const L = appLinks(upiParams(total, note));
   const onPhone = IS_ANDROID || IS_IOS;
   sheet(`
     <div class="sheet-head"><h2>${esc(type)} · Pay</h2><button class="x" data-close aria-label="Close">×</button></div>
     <div class="pay-amt"><small>Amount to pay</small><b class="num">${rupee(total)}</b><div class="to">${esc(HOTEL_NAME)}</div></div>
-    <p class="note" style="margin:0 0 12px;text-align:center;font-weight:700">Choose an app, then type <b>${rupee(total)}</b> and pay.</p>
+    <p class="note" style="margin:0 0 12px;text-align:center;font-weight:700">Choose an app to pay <b>${rupee(total)}</b>.</p>
     ${onPhone ? "" : `<p class="note" style="margin:0 0 12px">PhonePe and GPay buttons only work on a phone. On this screen, use Scan &amp; Pay.</p>`}
     <div class="pay-opts">
       <button class="pay-opt" data-qr type="button"><span class="ic qr">▦</span><span>Pay at the counter<small>Scan the shop QR with any UPI app</small></span><span class="arr">›</span></button>
@@ -918,7 +918,7 @@ function openWait(o, atCounter){
     <div class="wait">
       <div class="pay-amt"><small>Amount to pay</small><b class="num">${rupee(o.total)}</b><div class="to">${esc(HOTEL_NAME)}</div></div>
       <div class="spinner" aria-hidden="true"></div>
-      <p class="wait-msg">${atCounter ? "Go to the counter, scan the shop QR with any UPI app and pay "+rupee(o.total)+". Your bill appears here when the counter confirms." : "In the app, type "+rupee(o.total)+" and pay. Then come back here."}</p>
+      <p class="wait-msg">${atCounter ? "Go to the counter, scan the shop QR with any UPI app and pay "+rupee(o.total)+". Your bill appears here when the counter confirms." : "Complete the payment in the app, then come back here."}</p>
     </div>`);
   layer.onclick = e => {
     const b = e.target.closest("button"); if(!b) return;
@@ -929,7 +929,7 @@ function openWait(o, atCounter){
     }
     if(b.dataset.retry!==undefined && curPay){
       const f = layer.querySelector(".fail"); if(f) f.remove();
-      const m = layer.querySelector(".wait-msg"); if(m){ m.style.color = ""; m.textContent = "In the app, type "+rupee(o.total)+" and pay. Then come back here."; }
+      const m = layer.querySelector(".wait-msg"); if(m){ m.style.color = ""; m.textContent = "Complete the payment in the app, then come back here."; }
       armPay(curPay.type, curPay.app); launchApp(curPay.list); return;
     }
     if(b.dataset.close!==undefined){
