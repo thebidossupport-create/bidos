@@ -408,6 +408,12 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 .wait-hint{margin:14px 4px 4px;color:var(--chili,#C2412D);font-weight:600;font-size:.9rem;text-align:center}
 .wait-msg{margin:12px 4px 4px;color:var(--muted);text-align:center;font-weight:600}
 .pay-sub{margin:14px 4px 2px;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.fail{position:fixed;inset:0;z-index:300;background:rgba(20,10,5,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.fail-card{background:var(--surface,#fff);color:var(--ink,#2E1A10);border-radius:20px;padding:22px 20px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.fail-ic{width:46px;height:46px;border-radius:50%;margin:0 auto 10px;background:#D9534F;color:#fff;font:800 1.6rem/46px system-ui,sans-serif}
+.fail-card h3{margin:0 0 6px;font-size:1.4rem}
+.fail-card p{margin:0 0 16px;color:var(--muted,#6b5a4d)}
+.fail-row{display:flex;gap:10px}.fail-row .btn{flex:1}
 </style>
 </head>
 <body>
@@ -839,12 +845,12 @@ function openPaySheet(type){
       const o = makeOrder(type, "UPI QR", "awaiting");
       if(!db){ alert("Online ordering is not connected right now. Please order at the counter."); return; }
       db.collection("orders").doc(o.id).set(o).catch(err => { const m = layer.querySelector(".wait-msg"); if(m){ m.textContent = "Could not reach the shop system: "+(err.code||"error"); m.style.color = "var(--chili,#C2412D)"; } });
-      lsPend(o.id); openWait(o, true); return;
+      curPay = null; lsPend(o.id); openWait(o, true); return;
     }
     const a = e.target.closest("a.pay-opt");
     if(a){ e.preventDefault();
       const o = makeOrder(type, a.dataset.app, "awaiting");
-      armPay(type, a.dataset.app);
+      armPay(type, a.dataset.app); curPay = {type, app:a.dataset.app, list:L[a.dataset.key]};
       if(db){ db.collection("orders").doc(o.id).set(o).catch(err => { const m = layer.querySelector(".wait-msg"); if(m){ m.textContent = "Could not reach the shop system: "+(err.code||"error"); m.style.color = "var(--chili,#C2412D)"; } }); lsPend(o.id); }
       openWait(o); launchApp(L[a.dataset.key]); return; }
     const b = e.target.closest("button"); if(!b) return;
@@ -873,14 +879,24 @@ function openScan(type){
    next token number is given and the bill appears here. */
 const PEND_KEY = "bidos-pending";
 function lsPend(v){ try{ if(v===undefined) return localStorage.getItem(PEND_KEY)||""; if(v) localStorage.setItem(PEND_KEY, v); else localStorage.removeItem(PEND_KEY); }catch(e){ return ""; } }
-let orderWatch = null;
+let orderWatch = null, failTimer = 0, curPay = null;
+function clearFail(){ if(failTimer){ clearTimeout(failTimer); failTimer = 0; } }
+function showFail(){
+  clearFail();
+  const w = layer.querySelector(".wait"); if(!w || layer.querySelector(".fail")) return;
+  const sp = w.querySelector(".spinner"); if(sp) sp.remove();
+  layer.insertAdjacentHTML("beforeend", `<div class="fail" role="alertdialog" aria-label="Payment failed"><div class="fail-card">
+    <div class="fail-ic">!</div><h3>Payment failed</h3>
+    <p>We have not received your payment. If you already paid, please show it at the counter.</p>
+    <div class="fail-row"><button class="btn" data-ok>OK</button>${curPay ? '<button class="btn btn-primary" data-retry>Try again</button>' : ""}</div></div></div>`);
+}
 function stopWatch(){ if(orderWatch){ try{ orderWatch(); }catch(e){} orderWatch = null; } }
 function armPay(type, app){ payWatch = {type, app, leftAt:0}; }
 document.addEventListener("visibilitychange", () => {
   if(!payWatch) return;
   if(document.hidden){ payWatch.leftAt = Date.now(); return; }
   if(payWatch.leftAt){
-    if(db && orderWatch){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; payWatch = null; }
+    if(db && orderWatch){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; payWatch = null; clearFail(); failTimer = setTimeout(showFail, 30000); }
     else if(!db && Date.now() - payWatch.leftAt >= 9000 && layer.querySelector(".wait")){ const w = payWatch; payWatch = null; finishPayment(w.type, w.app); }
   }
 });
@@ -894,9 +910,19 @@ function openWait(o, atCounter){
     </div>`);
   layer.onclick = e => {
     const b = e.target.closest("button"); if(!b) return;
+    if(b.dataset.ok!==undefined){
+      clearFail(); stopWatch(); lsPend(""); curPay = null;
+      if(db) db.collection("orders").doc(o.id).update({status:"cancelled"}).catch(()=>{});
+      payWatch = null; layer.innerHTML = ""; return;
+    }
+    if(b.dataset.retry!==undefined && curPay){
+      const f = layer.querySelector(".fail"); if(f) f.remove();
+      const m = layer.querySelector(".wait-msg"); if(m){ m.style.color = ""; m.textContent = "In the app, type "+rupee(o.total)+" and pay. Then come back here."; }
+      armPay(curPay.type, curPay.app); launchApp(curPay.list); return;
+    }
     if(b.dataset.close!==undefined){
       if(db && !confirm("Cancel this order? If you already paid, please show your payment at the counter.")) return;
-      stopWatch(); lsPend("");
+      clearFail(); stopWatch(); lsPend("");
       if(db) db.collection("orders").doc(o.id).update({status:"cancelled"}).catch(()=>{});
       payWatch = null; layer.innerHTML = "";
     }
@@ -906,7 +932,7 @@ function openWait(o, atCounter){
     orderWatch = db.collection("orders").doc(o.id).onSnapshot(snap => {
       const d = snap.data(); if(!d) return;
       if((d.status==="pending" || d.status==="done") && d.token){ for(const k in cart) delete cart[k]; renderCart(); showBill({...d, id:snap.id}, d.token); }
-      else if(d.status==="cancelled" && layer.querySelector(".wait")){ stopWatch(); lsPend(""); const m = layer.querySelector(".wait-msg"); if(m){ m.textContent = "The counter did not receive this payment. Please try again."; m.style.color = "var(--chili,#C2412D)"; } const sp = layer.querySelector(".spinner"); if(sp) sp.remove(); }
+      else if(d.status==="cancelled" && layer.querySelector(".wait")){ stopWatch(); lsPend(""); curPay = null; showFail(); }
     });
   }
 }
@@ -935,7 +961,7 @@ async function finishPayment(type, method){
   showBill(o, token);
 }
 function showBill(o, token){
-  stopWatch(); lsPend("");
+  clearFail(); stopWatch(); lsPend("");
   const logoSrc = LOGO_SRC;
   for(const k in cart) delete cart[k]; renderCart();
   layer.innerHTML = `
