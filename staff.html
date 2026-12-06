@@ -906,10 +906,10 @@ function renderBoard(){
   body.innerHTML = `
     ${staffDevice==="Device 1" ? `<div class="newbar"><button class="newcash" data-newcash>＋ New order · Cash</button></div>` : ""}
     ${staffDevice==="Device 1" && awaiting.length ? `<section class="await"><div class="col-head"><h3>Waiting for payment</h3><span class="ct num">${awaiting.length}</span></div>
-      <p class="await-note">Check the PhonePe / GPay payment notification, then tap <b>Payment received</b>.</p>
+      <p class="await-note">Check the PhonePe / GPay payment notification, then tap <b>Payment completed</b>.</p>
       ${awaiting.map(o=>`<div class="acard"><div class="oh"><b class="num">${rupee(o.total)}</b><span>${esc(o.method)} · ${esc(o.type)} · ${tStr(o.createdAt)}</span></div>
         <ul>${(o.items||[]).map(i=>`<li>${esc(i.name)} <span>×${i.qty}</span></li>`).join("")}</ul>
-        <div class="arow"><button class="btn-paid" data-paid="${esc(o.id)}">Payment received</button><button class="btn-no" data-no="${esc(o.id)}">Not paid</button></div></div>`).join("")}</section>` : ""}
+        <div class="arow"><button class="btn-paid" data-paid="${esc(o.id)}">Payment completed</button><button class="btn-no" data-no="${esc(o.id)}">Not paid</button></div></div>`).join("")}</section>` : ""}
     <div class="board">
       <section class="col"><div class="col-head"><h3>Eat-In</h3><span class="ct num">${eat.length}</span></div>
         <div class="olist">${eat.length?eat.map(orderCard).join(""):`<div class="empty">No Eat-In orders waiting</div>`}</div></section>
