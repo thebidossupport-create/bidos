@@ -414,6 +414,11 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 .fail-card h3{margin:0 0 6px;font-size:1.4rem}
 .fail-card p{margin:0 0 16px;color:var(--muted,#6b5a4d)}
 .fail-row{display:flex;gap:10px}.fail-row .btn{flex:1}
+.itm .stp{display:flex;align-items:center;gap:6px}
+.itm .mn{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);border:2px solid var(--cat,var(--orange));font-size:1.5rem;font-weight:700;line-height:1;padding-bottom:3px}
+.itm .qn{min-width:20px;text-align:center;font-weight:800;font-size:1.15rem;color:var(--ink)}
+.itm .add{width:34px;height:34px}
+.itm .mn[hidden],.itm .qn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -677,6 +682,8 @@ function updateTiles(){
     const q = cart[t.dataset.id]||0, bd = t.querySelector(".badge");
     t.classList.toggle("on", !!q);
     bd.hidden = !q; bd.textContent = q||"";
+    const mn = t.querySelector(".mn"), qn = t.querySelector(".qn");
+    if(mn){ mn.hidden = !q; qn.hidden = !q; qn.textContent = q||""; }
   });
   document.querySelectorAll("#grid .cc").forEach(c => {
     const q = MENU.filter(m=>m.cat===c.dataset.cat).reduce((a,m)=>a+(cart[m.id]||0),0), b = c.querySelector(".ccount");
@@ -705,7 +712,7 @@ function openCat(c){
   pane.querySelector(".grid2").innerHTML = MENU.filter(m=>m.cat===c).map((m,i) => `<button class="itm" data-id="${m.id}" style="--i:${i}" aria-label="Add ${esc(m.name)}, ${m.price} rupees">
       <span class="badge num" hidden></span>
       <span class="ph" style="--k:${(-(i*1.7)%7).toFixed(1)}s"><img src="${IMG[m.id]||""}" alt="" decoding="async">${[0,1,2,3].map(k => { const p = SMK[m.id]||[50,50]; return `<i class="sm" style="left:${p[0]+(k%2?3:-3)}%;top:${p[1]}%;animation-delay:${(-k*0.95).toFixed(2)}s;--dx:${(k%2?1:-1)*(7+k*3)}px"></i>`; }).join("")}</span>
-      <span class="meta"><span class="nm">${esc(m.name)}</span>${m.tamil?`<span class="ta">${esc(m.tamil)}</span>`:""}<span class="row"><span class="pr num"><span>₹</span>${m.price}</span><span class="add" aria-hidden="true">+</span></span></span>
+      <span class="meta"><span class="nm">${esc(m.name)}</span>${m.tamil?`<span class="ta">${esc(m.tamil)}</span>`:""}<span class="row"><span class="pr num"><span>₹</span>${m.price}</span><span class="stp"><span class="mn" data-act="dec" role="button" aria-label="Remove one ${esc(m.name)}" hidden>−</span><span class="qn num" hidden></span><span class="add" data-act="inc" role="button" aria-label="Add one ${esc(m.name)}">+</span></span></span></span>
     </button>`).join("");
   savedY = window.scrollY;
   home.hidden = true; pane.hidden = false; pane.classList.remove("out"); pane.classList.add("in");
@@ -739,6 +746,10 @@ $("#grid").addEventListener("click", e => {
   const cc = e.target.closest(".cc"); if(cc){ openCat(cc.dataset.cat); return; }
   if(e.target.closest(".backbtn")){ closeCat(); return; }
   const t = e.target.closest(".itm"); if(!t) return;
+  if(e.target.closest('[data-act="dec"]')){
+    const id = t.dataset.id; if(cart[id]){ cart[id]--; if(!cart[id]) delete cart[id]; renderCart(); }
+    return;
+  }
   cart[t.dataset.id] = (cart[t.dataset.id]||0)+1; renderCart();
   const r = t.getBoundingClientRect(), p = document.createElement("span");
   p.className = "plus1"; p.textContent = "+1"; p.style.left = (r.left + r.width/2 - 14) + "px"; p.style.top = (r.top + 30) + "px";
@@ -941,7 +952,7 @@ async function resumePending(){
   try{
     const snap = await db.collection("orders").doc(id).get(); const d = snap.data();
     if(!d || Date.now() - d.createdAt > 3*3600*1000){ lsPend(""); return; }
-    if(d.status==="awaiting"){ payWatch = null; openWait({...d, id}, d.method==="UPI QR"); if(d.method!=="UPI QR"){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; } }
+    if(d.status==="awaiting"){ payWatch = null; openWait({...d, id}, d.method==="UPI QR"); if(d.method!=="UPI QR"){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; clearFail(); failTimer = setTimeout(showFail, 30000); } }
     else if((d.status==="pending"||d.status==="done") && d.token){ showBill({...d, id}, d.token); }
     else lsPend("");
   }catch(e){}
