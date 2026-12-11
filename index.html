@@ -93,7 +93,7 @@ header.top{display:flex;align-items:center;gap:12px;padding-block:18px 10px}
 .btn-ghost{background:transparent;border:1.5px solid var(--line)}
 
 /* Sheets */
-.scrim{position:fixed;inset:0;background:rgba(8,14,10,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease}
+.scrim{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(8,14,10,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease}
 .sheet{background:var(--surface);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto;animation:up .28s cubic-bezier(.2,.9,.3,1)}
 @media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:22px}}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
@@ -135,9 +135,9 @@ header.top{display:flex;align-items:center;gap:12px;padding-block:18px 10px}
 .note{font-size:.8rem;color:var(--muted);margin-top:12px;text-align:center}
 
 /* Success + bill */
-.success{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 30%,var(--leaf-soft),var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;
+.success{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:radial-gradient(circle at 50% 30%,var(--leaf-soft),var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;
   padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
-#confetti{position:fixed;inset:0;pointer-events:none;z-index:61;width:100%;height:100%}
+#confetti{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:61;width:100%;height:100%}
 .success-head{text-align:center;margin-bottom:16px;position:relative;z-index:62;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
 .tick{width:64px;height:64px;border-radius:50%;background:var(--leaf);display:grid;place-items:center;margin:0 auto 8px}
 .tick svg{width:34px;height:34px;stroke:var(--leaf-ink);stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .25s ease forwards}
@@ -158,7 +158,7 @@ header.top{display:flex;align-items:center;gap:12px;padding-block:18px 10px}
 .success .btn{margin-top:28px;position:relative;z-index:62}
 
 /* Staff */
-.staff{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;
+.staff{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;
   padding-top:env(safe-area-inset-top,0px)}
 .staff-top{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--surface)}
 .staff-top h2{flex:1;font-size:1.35rem;min-width:0}
@@ -334,7 +334,7 @@ body{background-image:radial-gradient(circle at 12% 6%,var(--glow),transparent 4
 @keyframes pulseBtn{0%{box-shadow:0 2px 0 rgba(0,0,0,.25),0 0 0 0 rgba(255,255,255,.85)}70%{box-shadow:0 2px 0 rgba(0,0,0,.25),0 0 0 14px rgba(255,255,255,0)}100%{box-shadow:0 2px 0 rgba(0,0,0,.25),0 0 0 0 rgba(255,255,255,0)}}
 .plus1{position:fixed;z-index:70;font:800 18px var(--f-display);color:var(--leaf);background:#fff;border-radius:12px;padding:0 9px;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.2);animation:plus .8s ease-out forwards}
 @keyframes plus{from{opacity:1;transform:translateY(0) scale(.8)}to{opacity:0;transform:translateY(-50px) scale(1.2)}}
-.a2d .drift{display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.a2d .drift{display:block;position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none;z-index:-1}
 .drift i{position:absolute;top:-30px;width:26px;height:26px;opacity:.4;animation:fall linear infinite;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M92 8C92 50 66 80 16 84C14 40 46 10 92 8Z' fill='%234E7A3A'/%3E%3C/svg%3E") center/contain no-repeat}
 .drift i:nth-child(2n){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M92 8C92 50 66 80 16 84C14 40 46 10 92 8Z' fill='%23ffffff'/%3E%3C/svg%3E");opacity:.55}
@@ -396,7 +396,7 @@ body{background-image:radial-gradient(circle at 12% 6%,var(--glow),transparent 4
 /* INTRO-VIDEO START */
 :root{--hdr:#8DB87A}
 header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important;box-shadow:0 0 0 100vmax var(--hdr)!important}
-.stage{flex:none;position:relative;width:min(100vw,720px);margin-left:calc(50% - min(50vw,360px));aspect-ratio:16/9;background:var(--hdr)}
+.stage{flex:none;position:relative;width:min(100vw,720px);margin-left:calc(50% - min(50vw,360px));aspect-ratio:16/9;height:calc(min(100vw,720px)*0.5625);background:var(--hdr)}
 .introvid{display:block;width:100%;height:100%;object-fit:cover;background:var(--hdr)}
 @media (min-width:760px){.introvid{-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}}
 /* INTRO-VIDEO END */
@@ -408,7 +408,7 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 .wait-hint{margin:14px 4px 4px;color:var(--chili,#C2412D);font-weight:600;font-size:.9rem;text-align:center}
 .wait-msg{margin:12px 4px 4px;color:var(--muted);text-align:center;font-weight:600}
 .pay-sub{margin:14px 4px 2px;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.fail{position:fixed;inset:0;z-index:300;background:rgba(20,10,5,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.fail{position:fixed;top:0;right:0;bottom:0;left:0;z-index:300;background:rgba(20,10,5,.72);display:flex;align-items:center;justify-content:center;padding:20px}
 .fail-card{background:var(--surface,#fff);color:var(--ink,#2E1A10);border-radius:20px;padding:22px 20px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 .fail-ic{width:46px;height:46px;border-radius:50%;margin:0 auto 10px;background:#D9534F;color:#fff;font:800 1.6rem/46px system-ui,sans-serif}
 .fail-card h3{margin:0 0 6px;font-size:1.4rem}
@@ -799,7 +799,7 @@ function openTypeSheet(){
 
 const SHOW_APP_BUTTONS = true; // PhonePe/GPay/Paytm links are declined by the apps for personal UPI IDs ("UPI risk policy"); turn on only with a merchant UPI setup
 function upiParams(amount, note){
-  return new URLSearchParams({pa:UPI_ID, pn:UPI_NAME, mc:"5812", tr:"BIDO"+Date.now().toString(36).toUpperCase(), am:amount.toFixed(2), cu:"INR", tn:note}).toString().replace(/\+/g,"%20");
+  return new URLSearchParams({pa:UPI_ID, pn:UPI_NAME, am:amount.toFixed(2), cu:"INR", tn:note}).toString().replace(/\+/g,"%20");
 }
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -904,14 +904,17 @@ function showFail(){
 }
 function stopWatch(){ if(orderWatch){ try{ orderWatch(); }catch(e){} orderWatch = null; } }
 function armPay(type, app){ payWatch = {type, app, leftAt:0}; }
-document.addEventListener("visibilitychange", () => {
-  if(!payWatch) return;
-  if(document.hidden){ payWatch.leftAt = Date.now(); return; }
-  if(payWatch.leftAt){
-    if(db && orderWatch){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; payWatch = null; clearFail(); failTimer = setTimeout(showFail, 30000); }
-    else if(!db && Date.now() - payWatch.leftAt >= 9000 && layer.querySelector(".wait")){ const w = payWatch; payWatch = null; finishPayment(w.type, w.app); }
-  }
-});
+function payLeft(){ if(payWatch && !payWatch.leftAt) payWatch.leftAt = Date.now(); }
+function payBack(){
+  if(!payWatch || !payWatch.leftAt) return;
+  if(db && orderWatch){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; payWatch = null; clearFail(); }
+  else if(!db && layer.querySelector(".wait")){ payWatch = null; const m = layer.querySelector(".wait-msg"); if(m){ m.textContent = "We cannot confirm payments right now. Please show your payment at the counter."; m.style.color = "var(--chili,#C2412D)"; } const sp = layer.querySelector(".spinner"); if(sp) sp.remove(); }
+}
+// Android fires visibilitychange; iOS Safari also uses pagehide/pageshow and focus when switching apps or restoring from the back/forward cache
+document.addEventListener("visibilitychange", () => { if(document.hidden) payLeft(); else payBack(); });
+window.addEventListener("pagehide", payLeft);
+window.addEventListener("pageshow", () => { if(!document.hidden) payBack(); });
+window.addEventListener("focus", () => { if(!document.hidden) payBack(); });
 function openWait(o, atCounter){
   sheet(`
     <div class="sheet-head"><h2>${esc(o.type)}</h2><button class="x" data-close aria-label="Cancel order">×</button></div>
@@ -953,7 +956,7 @@ async function resumePending(){
   try{
     const snap = await db.collection("orders").doc(id).get(); const d = snap.data();
     if(!d || Date.now() - d.createdAt > 3*3600*1000){ lsPend(""); return; }
-    if(d.status==="awaiting"){ payWatch = null; openWait({...d, id}, d.method==="UPI QR"); if(d.method!=="UPI QR"){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; clearFail(); failTimer = setTimeout(showFail, 30000); } }
+    if(d.status==="awaiting"){ payWatch = null; openWait({...d, id}, d.method==="UPI QR"); if(d.method!=="UPI QR"){ const m = layer.querySelector(".wait-msg"); if(m) m.textContent = "Waiting for confirmation from the counter…"; clearFail(); } }
     else if((d.status==="pending"||d.status==="done") && d.token){ showBill({...d, id}, d.token); }
     else lsPend("");
   }catch(e){}
