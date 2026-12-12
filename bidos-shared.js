@@ -51,3 +51,46 @@ const dayKey = (d = new Date()) =>
   d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const tStr = ts => new Date(ts).toLocaleTimeString("en-IN", {hour: "numeric", minute: "2-digit"});
 const normalizePw = s => String(s || "").replace(/\s+/g, "").toLowerCase();
+
+/* ====== SHARED FIREBASE LOGIC (used by index.html and staff.html) ====== */
+function initFirebase(){
+  if(!FIREBASE_CONFIG || !window.firebase) return null;
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const d = firebase.firestore();
+    try{ d.settings({experimentalForceLongPolling:true, useFetchStreams:false, merge:true}); }catch(e){}
+    try{ d.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
+    return d;
+  }catch(e){ return null; }
+}
+/* Counter order (cash): saves the order AND takes the next token in one transaction. Throws if it cannot. */
+async function fsAddOrderWithToken(db, o){
+  const oref = db.collection("orders").doc(o.id), cref = db.collection("counters").doc(o.date);
+  const attempt = () => Promise.race([
+    db.runTransaction(async tx => {
+      const [os, cs] = await Promise.all([tx.get(oref), tx.get(cref)]);
+      if(os.exists) return os.data().token;                  // already saved by an earlier try: never use a second number
+      const n = (cs.exists ? cs.data().n : 0) + 1;
+      tx.set(cref, {n});
+      tx.set(oref, {...o, token:n});
+      return n;
+    }),
+    new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 7000))
+  ]);
+  let last;
+  for(let i = 0; i < 2; i++){ try{ return await attempt(); }catch(e){ last = e; } }
+  throw last;
+}
+/* Staff confirms an online payment: only an "awaiting" order can become "pending", and only here does it get a token. */
+async function fsConfirmPaid(db, id, device){
+  const oref = db.collection("orders").doc(id);
+  await db.runTransaction(async tx => {
+    const os = await tx.get(oref);
+    if(!os.exists || os.data().status !== "awaiting") return;
+    const cref = db.collection("counters").doc(os.data().date);
+    const cs = await tx.get(cref);
+    const n = (cs.exists ? cs.data().n : 0) + 1;
+    tx.set(cref, {n});
+    tx.update(oref, {status:"pending", token:n, paidAt:Date.now(), paidBy:device});
+  });
+}
