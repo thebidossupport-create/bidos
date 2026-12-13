@@ -452,7 +452,8 @@ header.top{padding:0!important;margin-bottom:4px;background:var(--hdr)!important
 <div class="drift" aria-hidden="true"><i style="left:6%;animation-duration:17s;animation-delay:-3s"></i><i style="left:22%;animation-duration:21s;animation-delay:-11s"></i><i style="left:41%;animation-duration:15s;animation-delay:-6s"></i><i style="left:58%;animation-duration:23s;animation-delay:-14s"></i><i style="left:74%;animation-duration:18s;animation-delay:-1s"></i><i style="left:90%;animation-duration:20s;animation-delay:-9s"></i></div>
 <div id="layer"></div>
 
-<script src="bidos-shared.js"></script>
+<script src="bidos-shared.js?v=3"></script>
+<script>if(typeof HOTEL_NAME==="undefined"||typeof initFirebase==="undefined"){document.body.innerHTML='<div style="padding:24px;font:16px sans-serif;color:#B23A28">bidos-shared.js did not load. Upload it to the same folder as this page and refresh.</div>';throw new Error("bidos-shared.js missing");}</script>
 <script>
 const MODE = "customer";   // "customer" or "staff"
 
@@ -476,12 +477,9 @@ window.addEventListener("storage", e => { if(!db && e.key===LS) setOrders(lsLoad
 
 let syncError = "";
 (function startFirebase(){
-  if(!FIREBASE_CONFIG || !window.firebase) return;
+  db = initFirebase();
+  if(!db) return;
   try{
-    firebase.initializeApp(FIREBASE_CONFIG);
-    db = firebase.firestore();
-    try{ db.settings({experimentalForceLongPolling:true, useFetchStreams:false, merge:true}); }catch(e){}
-    try{ db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
     if(MODE === "staff") db.collection("orders").where("date","==",dayKey()).onSnapshot(snap => {
       synced = !snap.metadata.fromCache; syncError = "";
       setOrders(snap.docs.map(s => ({id:s.id, ...s.data()})));
@@ -490,29 +488,6 @@ let syncError = "";
 })();
 
 let lastTokenErr = "";
-async function addOrder(o){
-  if(db){
-    const oref = db.collection("orders").doc(o.id), cref = db.collection("counters").doc(o.date);
-    // One shared counter per day gives every order (customer or counter) the next number: 1, 2, 3...
-    const attempt = () => {
-      const run = db.runTransaction(async tx => {
-        const [osnap, csnap] = await Promise.all([tx.get(oref), tx.get(cref)]);
-        if(osnap.exists) return osnap.data().token || null;     // already saved by an earlier try: never use a second number
-        const n = (csnap.exists ? csnap.data().n : 0) + 1;
-        tx.set(cref, {n});
-        tx.set(oref, {...o, token:n});
-        return n;
-      });
-      return Promise.race([run, new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")), 7000))]);
-    };
-    for(let i=0;i<2;i++){ try{ return await attempt(); }catch(e){ lastTokenErr = (e && (e.code||e.message)) || "error"; } }
-    // Still offline: keep the order (it syncs later) and let the caller show "no number yet" instead of inventing one
-    oref.set(o).catch(err => { syncError = "Order not saved online: " + (err.code||"error"); listeners.forEach(f=>f()); });
-    return null;
-  }
-  const all = lsLoad(); all.push(o); lsSave(all); setOrders(all);
-  return null;
-}
 function completeOrder(id, device){
   const patch = {status:"done", doneBy:device, doneAt:Date.now()};
   if(db){
@@ -808,23 +783,6 @@ function openPaySheet(type){
     if(b.dataset.close!==undefined) return closeLayer();
   };
 }
-function openScan(type){
-  const total = cartTotal();
-  const link = `upi://pay?${upiParams(total, `${HOTEL_NAME} ${type} order`)}`;
-  sheet(`
-    <div class="sheet-head"><h2>Scan &amp; Pay</h2><button class="x" data-back aria-label="Back">‹</button></div>
-    <div class="pay-amt"><small>Scan with PhonePe, GPay or any UPI app</small><b class="num">${rupee(total)}</b></div>
-    <div class="qrbox" id="qr"></div>
-    <div class="row-btns"><button class="btn btn-primary" data-paid>I've paid</button><button class="btn btn-ghost" data-back>Other ways</button></div>
-    <p class="note">The amount is filled in automatically after scanning.</p>`);
-  try{ new QRCode($("#qr"), {text:link, width:220, height:220, correctLevel:QRCode.CorrectLevel.M}); }
-  catch(e){ $("#qr").textContent = "QR could not load. Please choose another way."; }
-  layer.onclick = e => {
-    const b = e.target.closest("button"); if(!b) return;
-    if(b.dataset.back!==undefined) return openPaySheet(type);
-    if(b.dataset.paid!==undefined) finishPayment(type, "Scan & Pay");
-  };
-}
 /* Payment in another app. The page cannot read the result from PhonePe/GPay, so the order is saved as
    "awaiting" and the person at the Counter taps "Payment received" after checking the money. Only then the
    next token number is given and the bill appears here. */
@@ -840,6 +798,22 @@ function showFail(){
     <div class="fail-ic">!</div><h3>Payment failed</h3>
     <p>We have not received your payment. If you already paid, please show it at the counter.</p>
     <div class="fail-row"><button class="btn" data-ok>OK</button>${curPay ? '<button class="btn btn-primary" data-retry>Try again</button>' : ""}</div></div></div>`);
+}
+async function cancelAwaiting(o){
+  if(!db) return true;
+  window.__cancelling = true;   // stops the "Payment failed" popup from showing for the customer's own cancel
+  try{
+    await Promise.race([db.collection("orders").doc(o.id).update({status:"cancelled"}), new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")),6000))]);
+    return true;
+  }catch(e){
+    window.__cancelling = false;
+    try{   // refused: the counter may already have confirmed the payment
+      const d = (await db.collection("orders").doc(o.id).get()).data();
+      if(d && (d.status==="pending"||d.status==="done") && d.token){ for(const k in cart) delete cart[k]; renderCart(); showBill({...d, id:o.id}, d.token); return false; }
+    }catch(_){}
+    alert("Could not cancel the order. If you already paid, please show your payment at the counter.");
+    return false;
+  }
 }
 function stopWatch(){ if(orderWatch){ try{ orderWatch(); }catch(e){} orderWatch = null; } }
 function armPay(type, app){ payWatch = {type, app, leftAt:0}; }
@@ -876,9 +850,7 @@ function openWait(o, atCounter){
     }
     if(b.dataset.close!==undefined){
       if(db && !confirm("Cancel this order? If you already paid, please show your payment at the counter.")) return;
-      clearFail(); stopWatch(); lsPend("");
-      if(db) db.collection("orders").doc(o.id).update({status:"cancelled"}).catch(()=>{});
-      payWatch = null; layer.innerHTML = "";
+      cancelAwaiting(o).then(ok => { window.__cancelling = false; if(!ok) return; clearFail(); stopWatch(); lsPend(""); payWatch = null; layer.innerHTML = ""; });
     }
   };
   if(db){
@@ -886,7 +858,7 @@ function openWait(o, atCounter){
     orderWatch = db.collection("orders").doc(o.id).onSnapshot(snap => {
       const d = snap.data(); if(!d) return;
       if((d.status==="pending" || d.status==="done") && d.token){ for(const k in cart) delete cart[k]; renderCart(); showBill({...d, id:snap.id}, d.token); }
-      else if(d.status==="cancelled" && layer.querySelector(".wait")){ stopWatch(); lsPend(""); curPay = null; showFail(); }
+      else if(d.status==="cancelled" && !window.__cancelling && layer.querySelector(".wait")){ stopWatch(); lsPend(""); curPay = null; showFail(); }
     });
   }
 }
@@ -907,12 +879,6 @@ const LOGO_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACL
 function makeOrder(type, method, status){
   const lines = cartLines().map(l=>({name:l.name, qty:l.qty, price:l.price}));
   return { id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), date:dayKey(), createdAt:Date.now(), type, method, items:lines, total:cartTotal(), status };
-}
-async function finishPayment(type, method){
-  const o = makeOrder(type, method, "pending");
-  const tk = await addOrder(o);
-  const token = tk || (tokenOf(o) > 0 ? tokenOf(o) : "–");
-  showBill(o, token);
 }
 function showBill(o, token){
   clearFail(); stopWatch(); lsPend("");
