@@ -71,7 +71,7 @@ async function fsAddOrderWithToken(db, o){
       const [os, cs] = await Promise.all([tx.get(oref), tx.get(cref)]);
       if(os.exists) return os.data().token;                  // already saved by an earlier try: never use a second number
       const n = (cs.exists ? cs.data().n : 0) + 1;
-      tx.set(cref, {n});
+      tx.set(cref, {n, last:o.id});
       tx.set(oref, {...o, token:n});
       return n;
     }),
@@ -90,7 +90,7 @@ async function fsConfirmPaid(db, id, device){
     const cref = db.collection("counters").doc(os.data().date);
     const cs = await tx.get(cref);
     const n = (cs.exists ? cs.data().n : 0) + 1;
-    tx.set(cref, {n});
+    tx.set(cref, {n, last:id});
     tx.update(oref, {status:"pending", token:n, paidAt:Date.now(), paidBy:device});
   });
 }
