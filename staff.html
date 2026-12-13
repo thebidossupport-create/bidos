@@ -397,7 +397,8 @@ body{background-image:radial-gradient(circle at 12% 6%,var(--glow),transparent 4
 
 <div id="layer"></div>
 
-<script src="bidos-shared.js"></script>
+<script src="bidos-shared.js?v=3"></script>
+<script>if(typeof HOTEL_NAME==="undefined"||typeof initFirebase==="undefined"){document.body.innerHTML='<div style="padding:24px;font:16px sans-serif;color:#B23A28">bidos-shared.js did not load. Upload it to the same folder as this page and refresh.</div>';throw new Error("bidos-shared.js missing");}</script>
 <script>
 const MODE = "staff";   // "customer" or "staff"
 
@@ -411,7 +412,8 @@ const LS = "hotel-orders-v1";
 function lsLoad(){ try{ return JSON.parse(localStorage.getItem(LS)||"[]"); }catch(e){ return []; } }
 function lsSave(all){ try{ localStorage.setItem(LS, JSON.stringify(all)); }catch(e){} }
 function setOrders(list){
-  orders = list.filter(o => o.date === dayKey()).sort((a,b)=>a.createdAt-b.createdAt);
+  const today = dayKey();   // today's orders, plus yesterday's still-open ones (e.g. paid just before midnight)
+  orders = list.filter(o => o.date === today || o.status === "awaiting" || o.status === "pending").sort((a,b)=>a.createdAt-b.createdAt);
   listeners.forEach(f=>f());
 }
 function tokenOf(o){ return orders.findIndex(x=>x.id===o.id) + 1; }
@@ -421,16 +423,23 @@ window.addEventListener("storage", e => { if(!db && e.key===LS) setOrders(lsLoad
 
 let syncError = "";
 (function startFirebase(){
-  if(!FIREBASE_CONFIG || !window.firebase) return;
+  db = initFirebase();
+  if(!db) return;
   try{
-    firebase.initializeApp(FIREBASE_CONFIG);
-    db = firebase.firestore();
-    try{ db.settings({experimentalForceLongPolling:true, useFetchStreams:false, merge:true}); }catch(e){}
-    try{ db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
-    if(MODE === "staff") db.collection("orders").where("date","==",dayKey()).onSnapshot(snap => {
-      synced = !snap.metadata.fromCache; syncError = "";
-      setOrders(snap.docs.map(s => ({id:s.id, ...s.data()})));
-    }, err => { syncError = "Can't reach the shared orders: " + (err.code||"error"); listeners.forEach(f=>f()); });
+    if(MODE === "staff"){
+      let unsub = null, subDay = "";
+      const subscribe = () => {
+        if(unsub){ try{ unsub(); }catch(e){} }
+        subDay = dayKey();
+        const y = new Date(Date.now() - 864e5);
+        unsub = db.collection("orders").where("date","in",[subDay, dayKey(y)]).onSnapshot(snap => {
+          synced = !snap.metadata.fromCache; syncError = "";
+          setOrders(snap.docs.map(s => ({id:s.id, ...s.data()})));
+        }, err => { syncError = "Can't reach the shared orders: " + (err.code||"error"); listeners.forEach(f=>f()); });
+      };
+      subscribe();
+      setInterval(() => { if(dayKey() !== subDay) subscribe(); }, 60000);   // new day: reload the list
+    }
   }catch(e){ db = null; }
   setTimeout(()=>{ if(db && !synced && !syncError){ syncError = "Cannot reach the shared database yet. Check the phone's internet."; listeners.forEach(fn=>fn()); } }, 9000);
 })();
@@ -438,41 +447,16 @@ let syncError = "";
 let lastTokenErr = "";
 async function addOrder(o){
   if(db){
-    const oref = db.collection("orders").doc(o.id), cref = db.collection("counters").doc(o.date);
-    // One shared counter per day gives every order (customer or counter) the next number: 1, 2, 3...
-    const attempt = () => {
-      const run = db.runTransaction(async tx => {
-        const [osnap, csnap] = await Promise.all([tx.get(oref), tx.get(cref)]);
-        if(osnap.exists) return osnap.data().token || null;     // already saved by an earlier try: never use a second number
-        const n = (csnap.exists ? csnap.data().n : 0) + 1;
-        tx.set(cref, {n});
-        tx.set(oref, {...o, token:n});
-        return n;
-      });
-      return Promise.race([run, new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")), 7000))]);
-    };
-    for(let i=0;i<2;i++){ try{ return await attempt(); }catch(e){ lastTokenErr = (e && (e.code||e.message)) || "error"; } }
-    // Still offline: keep the order (it syncs later) and let the caller show "no number yet" instead of inventing one
-    oref.set(o).catch(err => { syncError = "Order not saved online: " + (err.code||"error"); listeners.forEach(f=>f()); });
-    return null;
+    try{ return await fsAddOrderWithToken(db, o); }
+    catch(e){ lastTokenErr = (e && (e.code||e.message)) || "error"; return false; }   // false = NOT saved; never write an order without a token
   }
   const all = lsLoad(); all.push(o); lsSave(all); setOrders(all);
   return null;
 }
 async function confirmPaid(id){
   if(!db) return;
-  const oref = db.collection("orders").doc(id);
-  try{
-    await db.runTransaction(async tx => {
-      const os = await tx.get(oref);
-      if(!os.exists || os.data().status !== "awaiting") return;
-      const cref = db.collection("counters").doc(os.data().date);
-      const cs = await tx.get(cref);
-      const n = (cs.exists ? cs.data().n : 0) + 1;
-      tx.set(cref, {n});
-      tx.update(oref, {status:"pending", token:n, paidAt:Date.now(), paidBy:staffDevice});
-    });
-  }catch(err){ syncError = "Could not confirm: " + (err.code||err.message||"error"); listeners.forEach(f=>f()); }
+  try{ await fsConfirmPaid(db, id, staffDevice); }
+  catch(err){ syncError = "Could not confirm: " + (err.code||err.message||"error"); listeners.forEach(f=>f()); }
 }
 function rejectOrder(id){
   if(!db) return;
@@ -639,7 +623,6 @@ function openTypeSheet(){
     if(b.dataset.close!==undefined) return closeLayer();
     if(b.dataset.inc){ cart[b.dataset.inc]++; renderCart(); return openTypeSheet(); }
     if(b.dataset.dec){ cart[b.dataset.dec]--; if(!cart[b.dataset.dec]) delete cart[b.dataset.dec]; renderCart(); return openTypeSheet(); }
-    if(b.dataset.type) openPaySheet(b.dataset.type);
   };
 }
 
@@ -657,100 +640,6 @@ function appLinks(p){
   }
   return { phonepe: `phonepe://pay?${p}`, gpay: `gpay://upi/pay?${p}`, any: `upi://pay?${p}` };
 }
-function openPaySheet(type){
-  const total = cartTotal(), note = `${HOTEL_NAME} ${type} order`;
-  const L = appLinks(upiParams(total, note));
-  const onPhone = IS_ANDROID || IS_IOS;
-  sheet(`
-    <div class="sheet-head"><h2>${esc(type)} · Pay</h2><button class="x" data-close aria-label="Close">×</button></div>
-    <div class="pay-amt"><small>Amount to pay</small><b class="num">${rupee(total)}</b><div class="to">to ${esc(UPI_NAME)} · ${esc(UPI_ID)}</div></div>
-    ${onPhone ? "" : `<p class="note" style="margin:0 0 12px">PhonePe and GPay buttons only work on a phone. On this screen, use Scan &amp; Pay.</p>`}
-    <div class="pay-opts">
-      <a class="pay-opt" href="${L.phonepe}" data-app="PhonePe"><span class="ic pp">Pe</span><span>PhonePe<small>Opens the PhonePe app</small></span><span class="arr">›</span></a>
-      <a class="pay-opt" href="${L.gpay}" data-app="Google Pay"><span class="ic gp">G</span><span>Google Pay<small>Opens the GPay app</small></span><span class="arr">›</span></a>
-      <button class="pay-opt" data-scan><span class="ic qr">⌗</span><span>Scan &amp; Pay<small>Show QR code to scan with any UPI app</small></span><span class="arr">›</span></button>
-      <a class="pay-opt" href="${L.any}" data-app="UPI app"><span class="ic qr">₹</span><span>Other UPI app<small>Paytm, BHIM, bank apps</small></span><span class="arr">›</span></a>
-    </div>`);
-  layer.onclick = e => {
-    const a = e.target.closest("a.pay-opt");
-    if(a){ setTimeout(()=>openWait(type, a.dataset.app), 400); return; }
-    const b = e.target.closest("button"); if(!b) return;
-    if(b.dataset.close!==undefined) return closeLayer();
-    if(b.dataset.scan!==undefined) openScan(type);
-  };
-}
-function openScan(type){
-  const total = cartTotal();
-  const link = `upi://pay?${upiParams(total, `${HOTEL_NAME} ${type} order`)}`;
-  sheet(`
-    <div class="sheet-head"><h2>Scan &amp; Pay</h2><button class="x" data-back aria-label="Back">‹</button></div>
-    <div class="pay-amt"><small>Scan with PhonePe, GPay or any UPI app</small><b class="num">${rupee(total)}</b></div>
-    <div class="qrbox" id="qr"></div>
-    <div style="text-align:center;margin-bottom:14px"><span class="upi-id">${esc(UPI_ID)}</span></div>
-    <div class="row-btns"><button class="btn btn-primary" data-paid>I've paid</button><button class="btn btn-ghost" data-back>Other ways</button></div>
-    <p class="note">The amount is filled in automatically after scanning.</p>`);
-  try{ new QRCode($("#qr"), {text:link, width:220, height:220, correctLevel:QRCode.CorrectLevel.M}); }
-  catch(e){ $("#qr").textContent = "QR could not load. Pay to the UPI ID below."; }
-  layer.onclick = e => {
-    const b = e.target.closest("button"); if(!b) return;
-    if(b.dataset.back!==undefined) return openPaySheet(type);
-    if(b.dataset.paid!==undefined) finishPayment(type, "Scan & Pay");
-  };
-}
-function openWait(type, app){
-  sheet(`
-    <div class="wait">
-      <div class="spinner" aria-hidden="true"></div>
-      <h2 style="font-size:1.4rem;margin-top:10px">Finish payment in ${esc(app)}</h2>
-      <p>Pay <b class="num">${rupee(cartTotal())}</b> to ${esc(UPI_ID)}, then come back here.</p>
-      <div class="row-btns"><button class="btn btn-primary" data-paid>Payment done</button><button class="btn btn-ghost" data-back>Try another way</button></div>
-    </div>`);
-  layer.onclick = e => {
-    const b = e.target.closest("button"); if(!b) return;
-    if(b.dataset.back!==undefined) return openPaySheet(type);
-    if(b.dataset.paid!==undefined) finishPayment(type, app);
-  };
-}
-
-/* ---------- Payment complete + bill ---------- */
-async function finishPayment(type, method){
-  const lines = cartLines().map(l=>({name:l.name, qty:l.qty, price:l.price}));
-  const o = {
-    id: "o" + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
-    date: dayKey(), createdAt: Date.now(), type, method,
-    items: lines, total: cartTotal(), status: "pending"
-  };
-  const tk = await addOrder(o);
-  const idx = tokenOf(o);
-  const token = tk || (tokenOf(o) > 0 ? tokenOf(o) : "–");
-  for(const k in cart) delete cart[k]; renderCart();
-  layer.innerHTML = `
-    <div class="success" role="dialog" aria-modal="true" aria-label="Payment completed">
-      <canvas id="confetti"></canvas>
-      <div class="success-head">
-        <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-        <h2>Payment completed</h2>
-        <p>Thank you! Your food is being prepared.</p>
-      </div>
-      <div class="bill">
-        <h3>${esc(HOTEL_NAME)}</h3>
-        <div class="c">${new Date(o.createdAt).toLocaleDateString("en-IN")} · ${tStr(o.createdAt)}</div>
-        <div class="tok">Token<b class="num">${token}</b><span class="tag">${esc(type)}</span></div>
-        <hr>
-        ${lines.map(l=>`<div class="r"><span>${esc(l.name)} ×${l.qty}</span><span class="num">${rupee(l.qty*l.price)}</span></div>`).join("")}
-        <hr>
-        <div class="r grand"><span>TOTAL</span><span class="num">${rupee(o.total)}</span></div>
-        <div class="r"><span>Paid via</span><span>${esc(method)}</span></div>
-        <hr>
-        <div class="c">Please show this token at the counter</div>
-      </div>
-      <button class="btn btn-primary" id="newOrder">New order</button>
-    </div>`;
-  $("#newOrder").onclick = () => { stopConfetti(); closeLayer(); };
-  $("#newOrder").focus({preventScroll:true});
-  startConfetti();
-}
-
 let confettiRAF = 0;
 function startConfetti(){
   const c = $("#confetti"); if(!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -837,7 +726,7 @@ function orderCard(o){
 }
 function renderBoard(){
   const body = $("#staffBody"); if(!body || !staffUnlocked) return;
-  const awaiting = orders.filter(o=>o.status==="awaiting");
+  const awaiting = orders.filter(o=>o.status==="awaiting" && Date.now()-o.createdAt < 3*3600*1000);
   const pend = orders.filter(o=>o.status!=="done" && o.status!=="awaiting" && o.status!=="cancelled");
   const eat = pend.filter(o=>o.type==="Eat-In"), take = pend.filter(o=>o.type!=="Eat-In");
   const doneEat = orders.filter(o=>o.status==="done" && o.type==="Eat-In").length;
@@ -928,6 +817,7 @@ async function coReceive(){
   const lines = coLines();
   const o = { id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), date:dayKey(), createdAt:Date.now(), type:coType, method:"Cash", items:lines, total:coTotal(), status:"pending" };
   const tk = await addOrder(o);
+  if(tk === false){ coBusy = false; coRefresh(); alert("Order NOT saved: cannot reach the shop database ("+lastTokenErr+"). Check the internet and tap again."); return; }
   const token = tk || (tokenOf(o)>0 ? tokenOf(o) : "–");
   closeCashOrder(); coCart = {};
   showPrint(o, token);
